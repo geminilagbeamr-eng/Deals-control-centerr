@@ -1,0 +1,1309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>eFootball Deals BD - Master Admin Panel</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- SweetAlert2 -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <!-- jsrsasign (RSA256 Signer) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jsrsasign/10.8.6/jsrsasign-all-min.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+        body { font-family: 'Plus Jakarta Sans', sans-serif; }
+        .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+        .custom-scroll::-webkit-scrollbar-track { background: #f1f5f9; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased">
+
+    <!-- ================= 1. DIRECT EMAIL LOGIN SCREEN ================= -->
+    <div id="loginSection" class="min-h-screen flex items-center justify-center bg-slate-900 px-4 py-8">
+        <div class="max-w-md w-full bg-white rounded-3xl p-8 shadow-2xl text-center border border-slate-100">
+            <div class="w-16 h-16 bg-blue-900 text-white rounded-2xl mx-auto flex items-center justify-center text-2xl shadow-lg mb-4">
+                <i class="fa-solid fa-shield-halved"></i>
+            </div>
+            <h2 class="text-2xl font-extrabold text-slate-900">eFootball Deals BD</h2>
+            <p class="text-xs text-slate-500 mt-1 mb-6">Enter Admin Email to generate OAuth2 Super Token</p>
+            
+            <div class="space-y-4 text-left">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Admin Email Address</label>
+                    <input type="email" id="adminEmailInput" value="buslovermamun@gmail.com" placeholder="buslovermamun@gmail.com" class="w-full text-xs p-3.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-900 font-semibold" onkeydown="if(event.key==='Enter') verifyAdminEmail()">
+                </div>
+                <button onclick="verifyAdminEmail()" id="btnSubmitLogin" class="w-full bg-blue-900 hover:bg-blue-800 text-white font-bold py-3.5 px-4 rounded-xl shadow transition duration-200 text-xs flex items-center justify-center gap-2">
+                    <span>Unlock Admin Dashboard</span>
+                    <i class="fa-solid fa-lock-open"></i>
+                </button>
+            </div>
+
+            <div id="loginError" class="hidden mt-4 text-xs font-semibold text-red-500 bg-red-50 p-3 rounded-lg border border-red-100"></div>
+        </div>
+    </div>
+
+    <!-- ================= 2. MAIN ADMIN DASHBOARD ================= -->
+    <div id="dashboardSection" class="hidden min-h-screen flex flex-col md:flex-row">
+        <!-- SIDEBAR NAVIGATION -->
+        <aside class="w-full md:w-64 bg-slate-900 text-white flex-shrink-0 flex flex-col justify-between p-4 shadow-xl">
+            <div>
+                <div class="flex items-center gap-3 px-3 py-4 border-b border-slate-800">
+                    <div class="w-10 h-10 bg-blue-600 rounded-xl flex items-center justify-center text-xl font-bold shadow-md">
+                        <i class="fa-solid fa-gamepad"></i>
+                    </div>
+                    <div>
+                        <h1 class="font-bold text-sm leading-tight text-white">eFootball Deals</h1>
+                        <span class="text-[10px] uppercase tracking-wider font-extrabold text-emerald-400">Admin Control</span>
+                    </div>
+                </div>
+
+                <nav class="mt-6 space-y-1.5 text-sm font-medium">
+                    <button onclick="switchTab('tabOverview')" class="nav-btn active w-full flex items-center gap-3 px-4 py-3 rounded-xl transition hover:bg-slate-800 text-slate-300 hover:text-white" data-target="tabOverview">
+                        <i class="fa-solid fa-chart-pie w-5"></i> Dashboard
+                    </button>
+                    <button onclick="switchTab('tabDeals')" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl transition hover:bg-slate-800 text-slate-300 hover:text-white" data-target="tabDeals">
+                        <i class="fa-solid fa-comments-dollar w-5"></i> Escrow Deals & Chat
+                        <span id="activeDealsBadge" class="ml-auto bg-emerald-500 text-white text-xs px-2 py-0.5 rounded-full font-bold">0</span>
+                    </button>
+                    <button onclick="switchTab('tabListings')" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl transition hover:bg-slate-800 text-slate-300 hover:text-white" data-target="tabListings">
+                        <i class="fa-solid fa-list-check w-5"></i> ID Marketplace
+                        <span id="pendingListingsBadge" class="ml-auto bg-amber-500 text-white text-xs px-2 py-0.5 rounded-full font-bold">0</span>
+                    </button>
+                    <button onclick="switchTab('tabUsers')" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl transition hover:bg-slate-800 text-slate-300 hover:text-white" data-target="tabUsers">
+                        <i class="fa-solid fa-users-gear w-5"></i> Users & Ban Hammer
+                    </button>
+                    <button onclick="switchTab('tabBroadcast')" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl transition hover:bg-slate-800 text-slate-300 hover:text-white" data-target="tabBroadcast">
+                        <i class="fa-solid fa-bullhorn w-5 text-amber-400"></i> Push Broadcast
+                    </button>
+                    <button onclick="switchTab('tabConfig')" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl transition hover:bg-slate-800 text-slate-300 hover:text-white" data-target="tabConfig">
+                        <i class="fa-solid fa-sliders w-5"></i> App Config & Banners
+                    </button>
+                </nav>
+            </div>
+
+            <!-- ADMIN LOGOUT & PROFILE -->
+            <div class="pt-4 border-t border-slate-800 flex items-center justify-between px-2">
+                <div class="flex items-center gap-3 overflow-hidden">
+                    <div class="w-9 h-9 bg-blue-950 text-blue-400 font-extrabold rounded-full flex items-center justify-center border border-blue-800 text-xs">
+                        🛡️
+                    </div>
+                    <div class="truncate">
+                        <p class="text-xs font-bold text-white truncate">Super Admin</p>
+                        <p id="adminEmailDisplay" class="text-[10px] text-slate-400 truncate">buslovermamun@gmail.com</p>
+                    </div>
+                </div>
+                <button onclick="logoutAdmin()" class="text-slate-400 hover:text-rose-400 p-2 text-base transition" title="Logout">
+                    <i class="fa-solid fa-arrow-right-from-bracket"></i>
+                </button>
+            </div>
+        </aside>
+
+        <!-- MAIN CONTENT AREA -->
+        <main class="flex-1 overflow-y-auto custom-scroll p-4 md:p-8 bg-slate-50">
+            <!-- ================= TAB 1: DASHBOARD OVERVIEW ================= -->
+            <div id="tabOverview" class="tab-content space-y-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-2xl font-extrabold text-slate-900">System Dashboard</h2>
+                        <p class="text-xs text-slate-500 mt-1">Live analytics & eFootball marketplace overview</p>
+                    </div>
+                    <button onclick="fetchAllData()" class="self-start px-4 py-2 bg-white border border-slate-200 hover:bg-slate-100 rounded-xl text-xs font-bold text-slate-700 shadow-sm flex items-center gap-2">
+                        <i class="fa-solid fa-arrows-rotate"></i> Refresh Data
+                    </button>
+                </div>
+
+                <!-- COUNTERS GRID -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+                    <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-3">
+                        <div class="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-lg font-bold">
+                            <i class="fa-solid fa-users"></i>
+                        </div>
+                        <div>
+                            <p class="text-[11px] font-bold text-slate-400 uppercase">Total Users</p>
+                            <h3 id="statTotalUsers" class="text-xl font-extrabold text-slate-900">0</h3>
+                        </div>
+                    </div>
+
+                    <div onclick="openPendingListingsTab()" class="bg-gradient-to-br from-amber-50 to-amber-100/60 p-5 rounded-2xl border border-amber-200 shadow-sm flex items-center gap-3 cursor-pointer hover:shadow-md transition">
+                        <div class="w-11 h-11 rounded-xl bg-amber-500 text-white flex items-center justify-center text-lg font-bold">
+                            <i class="fa-solid fa-clock-rotate-left"></i>
+                        </div>
+                        <div>
+                            <p class="text-[11px] font-bold text-amber-800 uppercase flex items-center gap-1">
+                                Pending IDs <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i>
+                            </p>
+                            <h3 id="statPendingIds" class="text-xl font-extrabold text-amber-900">0</h3>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-3">
+                        <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-lg font-bold">
+                            <i class="fa-solid fa-gamepad"></i>
+                        </div>
+                        <div>
+                            <p class="text-[11px] font-bold text-slate-400 uppercase">Total Listings</p>
+                            <h3 id="statTotalListings" class="text-xl font-extrabold text-slate-900">0</h3>
+                        </div>
+                    </div>
+                    <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-3">
+                        <div class="w-11 h-11 rounded-xl bg-blue-50 text-blue-900 flex items-center justify-center text-lg font-bold">
+                            <i class="fa-solid fa-handshake"></i>
+                        </div>
+                        <div>
+                            <p class="text-[11px] font-bold text-slate-400 uppercase">Active Deals</p>
+                            <h3 id="statActiveDeals" class="text-xl font-extrabold text-slate-900">0</h3>
+                        </div>
+                    </div>
+                    <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-3">
+                        <div class="w-11 h-11 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center text-lg font-bold">
+                            <i class="fa-solid fa-money-bill-wave"></i>
+                        </div>
+                        <div>
+                            <p class="text-[11px] font-bold text-slate-400 uppercase">Deal Volume</p>
+                            <h3 id="statDealVolume" class="text-xl font-extrabold text-purple-700">৳ 0</h3>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- RECENT ACTIVE DEALS -->
+                <div class="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm">
+                    <h3 class="font-bold text-base text-slate-900 mb-4 flex items-center gap-2">
+                        <i class="fa-solid fa-bolt text-amber-500"></i> Recent Active Deals
+                    </h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs">
+                            <thead class="bg-slate-50 text-slate-500 uppercase font-bold">
+                                <tr>
+                                    <th class="p-3">Order ID</th>
+                                    <th class="p-3">Listing Title</th>
+                                    <th class="p-3">Price</th>
+                                    <th class="p-3">Buyer & Seller</th>
+                                    <th class="p-3">Status</th>
+                                    <th class="p-3 text-right">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="overviewRecentDealsTable" class="divide-y divide-slate-100">
+                                <tr><td colspan="6" class="p-4 text-center text-slate-400">Loading deals...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ================= TAB 2: ESCROW DEALS & CHAT ================= -->
+            <div id="tabDeals" class="tab-content hidden space-y-6">
+                <div>
+                    <h2 class="text-2xl font-extrabold text-slate-900">3-Way Escrow Deals & Chat Desk</h2>
+                    <p class="text-xs text-slate-500 mt-1">Monitor buyer-seller chats, send images, and manage/delete deals instantly</p>
+                </div>
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <div class="lg:col-span-5 bg-white p-4 rounded-2xl border border-slate-100 shadow-sm flex flex-col h-[650px]">
+                        <div class="mb-3">
+                            <input type="text" id="dealSearchInput" onkeyup="filterDealsList()" placeholder="Search Order ID, Buyer, Seller..." class="w-full text-xs p-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-900">
+                        </div>
+                        <div id="dealsContainer" class="flex-1 overflow-y-auto custom-scroll space-y-2.5 pr-1"></div>
+                    </div>
+
+                    <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-100 shadow-sm flex flex-col h-[650px] overflow-hidden">
+                        <div id="chatHeader" class="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+                            <div>
+                                <h4 id="chatOrderTitle" class="font-bold text-sm text-slate-900">Select an Order to Start Chat</h4>
+                                <p id="chatOrderSubtitle" class="text-[11px] text-slate-500">Order ID: None</p>
+                            </div>
+                            <div id="chatActions" class="hidden flex items-center gap-1.5 flex-wrap">
+                                <button onclick="markDealStatus('completed')" class="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold shadow-sm transition flex items-center gap-1">
+                                    <i class="fa-solid fa-check"></i> Complete
+                                </button>
+                                <button onclick="markDealStatus('cancelled')" class="px-2.5 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-bold shadow-sm transition flex items-center gap-1">
+                                    <i class="fa-solid fa-xmark"></i> Cancel
+                                </button>
+                                <button onclick="deleteActiveDeal()" class="px-2.5 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-bold shadow-sm transition flex items-center gap-1" title="Delete Deal & Chat from Database">
+                                    <i class="fa-solid fa-trash"></i> Delete
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="chatMessagesBox" class="flex-1 p-4 overflow-y-auto custom-scroll space-y-4 bg-slate-50/50">
+                            <div class="h-full flex items-center justify-center text-center text-slate-400 text-xs">
+                                <div>
+                                    <i class="fa-solid fa-comments text-4xl text-slate-200 mb-2"></i>
+                                    <p>Select any active deal from the left to view messages</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="chatInputArea" class="p-3 border-t border-slate-100 bg-white flex items-center gap-2">
+                            <button onclick="promptChatImageUrl()" class="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition" title="Attach Direct Image URL">
+                                <i class="fa-solid fa-image text-sm"></i>
+                            </button>
+                            <input type="text" id="adminChatInput" placeholder="Type message as Admin 🛡..." class="flex-1 text-xs p-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-900" onkeydown="if(event.key==='Enter') sendAdminMessage()">
+                            <button onclick="sendAdminMessage()" class="px-5 py-3 bg-blue-900 hover:bg-blue-800 text-white rounded-xl text-xs font-bold shadow transition flex items-center gap-1.5">
+                                <span>Send</span> <i class="fa-solid fa-paper-plane text-[10px]"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ================= TAB 3: ID MARKETPLACE ================= -->
+            <div id="tabListings" class="tab-content hidden space-y-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-2xl font-extrabold text-slate-900">ID Marketplace Controller</h2>
+                        <p class="text-xs text-slate-500 mt-1">Approve user submissions, edit pricing, manage stock status or delete</p>
+                    </div>
+                    <select id="listingStatusFilter" onchange="renderListingsTable()" class="text-xs p-2.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-700">
+                        <option value="all">All Status</option>
+                        <option value="pending">Pending Approval</option>
+                        <option value="approved">Approved / In Stock</option>
+                        <option value="sold">Sold Out</option>
+                    </select>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs">
+                            <thead class="bg-slate-50 text-slate-500 uppercase font-bold">
+                                <tr>
+                                    <th class="p-3">Cover</th>
+                                    <th class="p-3">Title & ID</th>
+                                    <th class="p-3">Price</th>
+                                    <th class="p-3">Stats (CS / Epics / Coins)</th>
+                                    <th class="p-3">Seller WhatsApp</th>
+                                    <th class="p-3">Status</th>
+                                    <th class="p-3 text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="listingsTableBody" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ================= TAB 4: USER MANAGEMENT ================= -->
+            <div id="tabUsers" class="tab-content hidden space-y-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-2xl font-extrabold text-slate-900">User Management</h2>
+                        <p class="text-xs text-slate-500 mt-1">View user tokens, wishlists, and apply instant bans</p>
+                    </div>
+                    <input type="text" id="userSearchInput" onkeyup="filterUsersTable()" placeholder="Search by name, email, UID..." class="text-xs p-3 bg-white border border-slate-200 rounded-xl w-72 focus:outline-none focus:ring-2 focus:ring-blue-900 shadow-sm">
+                </div>
+
+                <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs">
+                            <thead class="bg-slate-50 text-slate-500 uppercase font-bold">
+                                <tr>
+                                    <th class="p-3">Profile</th>
+                                    <th class="p-3">Name & Email</th>
+                                    <th class="p-3">UID</th>
+                                    <th class="p-3">FCM Token</th>
+                                    <th class="p-3">Status</th>
+                                    <th class="p-3 text-right">Ban Controls</th>
+                                </tr>
+                            </thead>
+                            <tbody id="usersTableBody" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ================= TAB 5: GLOBAL PUSH BROADCASTER ================= -->
+            <div id="tabBroadcast" class="tab-content hidden space-y-6">
+                <div>
+                    <h2 class="text-2xl font-extrabold text-slate-900">Global Push Notification Broadcast 📢</h2>
+                    <p class="text-xs text-slate-500 mt-1">Send custom instant push notifications to all users across the entire app</p>
+                </div>
+
+                <div class="max-w-2xl bg-white p-6 rounded-2xl border border-slate-100 shadow-sm space-y-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Notification Title</label>
+                        <input type="text" id="broadcastTitle" class="w-full text-xs p-3.5 bg-slate-50 border border-slate-200 rounded-xl font-bold focus:outline-none focus:ring-2 focus:ring-blue-900" placeholder="🔥 স্পেশাল অফার! দারুণ ডিসকাউন্টে eFootball আইডি কিনুন">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Notification Message / Body</label>
+                        <textarea id="broadcastMessage" rows="3" class="w-full text-xs p-3.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-900" placeholder="আজকের সব নতুন এপিক এবং ব্যালেন্সড আইডি দেখুন আমাদের অ্যাপে..."></textarea>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Banner Image URL (Optional)</label>
+                        <input type="text" id="broadcastImage" class="w-full text-xs p-3.5 bg-slate-50 border border-slate-200 rounded-xl font-mono text-[11px] focus:outline-none focus:ring-2 focus:ring-blue-900" placeholder="https://res.cloudinary.com/.../banner.jpg">
+                    </div>
+
+                    <button onclick="sendGlobalBroadcastNotification()" id="btnBroadcast" class="w-full py-4 bg-gradient-to-r from-blue-900 to-indigo-900 hover:from-blue-800 hover:to-indigo-800 text-white font-bold text-xs rounded-xl shadow-lg transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-paper-plane"></i>
+                        <span>Send Push Notification to All Users (সকলকে পাঠান)</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- ================= ⭐ TAB 6: DUAL UPDATE MANAGER & LIVE INSPECTOR ================= -->
+            <div id="tabConfig" class="tab-content hidden space-y-6">
+                <div>
+                    <h2 class="text-2xl font-extrabold text-slate-900">App System, Updates & Banners</h2>
+                    <p class="text-xs text-slate-500 mt-1">Configure GitHub in-app APK downloads or Google Drive browser links and home banners</p>
+                </div>
+
+                <!-- ⭐ LIVE CURRENT CONFIG PREVIEW CARD -->
+                <div class="bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 text-white p-6 rounded-3xl shadow-lg border border-slate-800">
+                    <div class="flex items-center justify-between mb-4 border-b border-slate-800 pb-3">
+                        <span class="text-xs uppercase font-extrabold tracking-wider text-emerald-400 flex items-center gap-1.5">
+                            <i class="fa-solid fa-circle-dot animate-pulse"></i> Currently Active on Database
+                        </span>
+                        <span id="liveForceStatus" class="px-3 py-1 bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 rounded-full text-[10px] font-bold">Force Update: OFF</span>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+                        <div class="bg-slate-800/60 p-3.5 rounded-2xl border border-slate-700/60">
+                            <p class="text-slate-400 font-bold text-[10px]">CURRENT LIVE VERSION</p>
+                            <h4 id="liveVersionText" class="text-base font-extrabold text-white mt-0.5">Loading...</h4>
+                        </div>
+                        <div class="bg-slate-800/60 p-3.5 rounded-2xl border border-slate-700/60 md:col-span-2">
+                            <p class="text-slate-400 font-bold text-[10px]">CURRENT ACTIVE DOWNLOAD URL</p>
+                            <p id="liveUrlText" class="font-mono text-[11px] text-blue-300 truncate mt-0.5">Loading...</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- UPDATE CONFIGURATION FORM -->
+                    <div class="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm space-y-4">
+                        <h3 class="font-bold text-base text-slate-900 border-b pb-3 flex items-center gap-2">
+                            <i class="fa-solid fa-pen-to-square text-blue-600"></i> Configure New App Update
+                        </h3>
+
+                        <!-- ⭐ ডুয়েল মোড লিংক অপশন সিলেক্টর -->
+                        <div class="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-3">
+                            <label class="block text-xs font-bold text-slate-800">Select Download Method (ডাউনলোড মেথড বেছে নিন):</label>
+                            
+                            <div class="grid grid-cols-2 gap-2 text-xs font-bold">
+                                <label class="flex items-center gap-2 p-2.5 bg-white border border-slate-200 rounded-xl cursor-pointer hover:border-blue-900 transition">
+                                    <input type="radio" name="updateMode" value="github" checked onchange="toggleUpdateModeUI()" class="text-blue-900">
+                                    <span>GitHub .apk (ইন-অ্যাপ)</span>
+                                </label>
+                                <label class="flex items-center gap-2 p-2.5 bg-white border border-slate-200 rounded-xl cursor-pointer hover:border-blue-900 transition">
+                                    <input type="radio" name="updateMode" value="drive" onchange="toggleUpdateModeUI()" class="text-blue-900">
+                                    <span>Google Drive (ব্রাউজার)</span>
+                                </label>
+                            </div>
+
+                            <!-- GitHub Link Box -->
+                            <div id="boxGithubLink">
+                                <label class="block text-[11px] font-bold text-emerald-700 mb-1">
+                                    <i class="fa-brands fa-github"></i> GitHub Releases Direct .apk Link:
+                                </label>
+                                <input type="text" id="cfgGithubUrl" class="w-full text-xs p-3 bg-white border border-slate-200 rounded-xl font-mono text-[11px] focus:outline-none focus:ring-2 focus:ring-blue-900" placeholder="https://github.com/.../releases/download/v2.1.0/app.apk">
+                                <p class="text-[10px] text-slate-400 mt-1">💡 গিটহাবের <b>.apk</b> লিংক দিলে অ্যাপের ভেতরে লাইভ প্রগ্রেস বারে ডাউনলোড হবে।</p>
+                            </div>
+
+                            <!-- Google Drive / Web Link Box -->
+                            <div id="boxDriveLink" class="hidden">
+                                <label class="block text-[11px] font-bold text-blue-700 mb-1">
+                                    <i class="fa-brands fa-google-drive"></i> Google Drive / Website Link:
+                                </label>
+                                <input type="text" id="cfgDriveUrl" class="w-full text-xs p-3 bg-white border border-slate-200 rounded-xl font-mono text-[11px] focus:outline-none focus:ring-2 focus:ring-blue-900" placeholder="https://drive.google.com/file/d/...">
+                                <p class="text-[10px] text-slate-400 mt-1">💡 গুগল ড্রাইভ বা ওয়েবসাইট লিংক দিলে ক্লিক করার সাথে সাথে ব্রাউজারে ওপেন হবে।</p>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">Latest Version</label>
+                                <input type="text" id="cfgLatestVersion" class="w-full text-xs p-3.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-900 font-bold" placeholder="e.g. v2.1.0">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">Force Update?</label>
+                                <select id="cfgForceUpdate" class="w-full text-xs p-3.5 bg-slate-50 border border-slate-200 rounded-xl font-bold focus:outline-none focus:ring-2 focus:ring-blue-900">
+                                    <option value="true">YES (বাধ্যতামূলক)</option>
+                                    <option value="false">NO (ঐচ্ছিক)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- 3 CHANGELOGS -->
+                        <div class="space-y-2 pt-1 border-t border-slate-100">
+                            <label class="block text-xs font-bold text-slate-700">What's New in this Version? (Changelogs)</label>
+                            <input type="text" id="cfgChangelog1" class="w-full text-xs p-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-900" placeholder="Changelog 1: e.g. Fast In-App APK Downloader">
+                            <input type="text" id="cfgChangelog2" class="w-full text-xs p-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-900" placeholder="Changelog 2: e.g. 3-Way Escrow Live Chat">
+                            <input type="text" id="cfgChangelog3" class="w-full text-xs p-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-900" placeholder="Changelog 3: e.g. Security & Bug fixes">
+                        </div>
+
+                        <button onclick="saveAppUpdateConfig()" id="btnSaveUpdateConfig" class="w-full py-3.5 bg-blue-900 hover:bg-blue-800 text-white font-bold text-xs rounded-xl shadow transition">
+                            Save Version Settings 🚀
+                        </button>
+                    </div>
+
+                    <!-- HOME BANNERS MANAGER -->
+                    <div class="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm space-y-4">
+                        <h3 class="font-bold text-base text-slate-900 border-b pb-3 flex items-center gap-2">
+                            <i class="fa-solid fa-images text-emerald-600"></i> Home Slider Banners
+                        </h3>
+                        <div class="flex gap-2">
+                            <input type="text" id="newBannerUrlInput" placeholder="Paste Direct Image URL (Cloudinary/ImgBB)..." class="flex-1 text-xs p-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-900">
+                            <button onclick="addNewBanner()" class="px-4 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition">
+                                <i class="fa-solid fa-plus"></i> Add
+                            </button>
+                        </div>
+                        <div id="bannersListContainer" class="grid grid-cols-2 gap-3 max-h-96 overflow-y-auto custom-scroll"></div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- ================= EDIT MODAL ================= -->
+    <div id="editListingModal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto custom-scroll">
+            <div class="flex items-center justify-between border-b pb-3">
+                <h3 class="font-bold text-base text-slate-900">Edit ID Listing</h3>
+                <button onclick="closeEditModal()" class="text-slate-400 hover:text-slate-600 text-lg"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <input type="hidden" id="editListingId">
+            <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Title</label>
+                <input type="text" id="editTitle" class="w-full text-xs p-3 bg-slate-50 border rounded-xl">
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Price (৳)</label>
+                    <input type="number" id="editPrice" class="w-full text-xs p-3 bg-slate-50 border rounded-xl">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Strength (CS)</label>
+                    <input type="text" id="editCs" class="w-full text-xs p-3 bg-slate-50 border rounded-xl">
+                </div>
+            </div>
+            <div class="grid grid-cols-3 gap-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Coins</label>
+                    <input type="text" id="editCoins" class="w-full text-xs p-3 bg-slate-50 border rounded-xl">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">GP</label>
+                    <input type="text" id="editGp" class="w-full text-xs p-3 bg-slate-50 border rounded-xl">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Epic Count</label>
+                    <input type="text" id="editEpics" class="w-full text-xs p-3 bg-slate-50 border rounded-xl">
+                </div>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Seller WhatsApp</label>
+                <input type="text" id="editWhatsapp" class="w-full text-xs p-3 bg-slate-50 border rounded-xl">
+            </div>
+            <div class="pt-2 flex gap-3">
+                <button onclick="closeEditModal()" class="flex-1 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl">Cancel</button>
+                <button onclick="saveListingChanges()" class="flex-1 py-3 bg-blue-900 hover:bg-blue-800 text-white font-bold text-xs rounded-xl">Save Changes</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= JAVASCRIPT LOGIC ================= -->
+    <script>
+        const DB_BASE_URL = "https://efootball-deals-bd-default-rtdb.firebaseio.com";
+        const PROJECT_ID = "efootball-deals-bd";
+        const CLIENT_EMAIL = "firebase-adminsdk-fbsvc@efootball-deals-bd.iam.gserviceaccount.com";
+        const PRIVATE_KEY = "-----BEGIN PRIVATE KEY-----\n" +
+            "MIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQC2mIRkCYrrSjwq\n" +
+            "Rt+2E12QcQPBr5Skr7azFpqxp08l2wkD7iuYTK6VCda0hNSuEScQMVgFK80JVtGD\n" +
+            "bHKEDv+lX6Ft53TfuXjR3xCHYVd7KfGi3KS9RJWPPwhwZQdBjlYqsmi2XAoFDYYG\n" +
+            "OdduXj//OFuhqImJttma0wYFWS+T/n4Nwkq+LGCbRI3YHaUu1AqBXtxOTEG+O62U\n" +
+            "zeXl84vD8q9eISG09JxgNqZMcTBbtb0YYeQr2rN9atQLnWUh71YMQd7FDxzMdmoe\n" +
+            "8SIxggX7Aj0q1MGdPfRDihIoMuo3Km0C8ZSwfj7iICdjDk/2V8NWUdwJOTMflLuz\n" +
+            "V2oFiVxdAgMBAAECggEAHEAJj56oVxHjsBjKCNYDLlNF5QQAx+AFsLyJD35WsQEr\n" +
+            "6mdBaG1Iv3dHuCMq8oll1UwFFbu6m7zKan5vUz4s0E204JekTe7YogPUf1WQntYU\n" +
+            "9AEWHdBMIV77s8P1tO9MJov2xmwEAtceSr1NNt6vIRH7n02/hcZ78Ue/0TkEsu00\n" +
+            "BSoY3mkuWZXS9sRc5XjbjuzSkei6T8e3KjrjEFoGtwJmKfYCxZuOxzFbvzT4owR9\n" +
+            "FW2mfCQtigw0MR5XJ0o+RZyU/MLduvBZTVELTPkbpl1lGWN9/kxmBJAm9Q3k6C58\n" +
+            "/ph4Fbx0T4g5NYRsJAtvPTTSvfq1jvzm2wq2pyAfswKBgQDyd5+7mEGgE2A5vsTG\n" +
+            "4MWDgy4LbxECh6yg9iaT5gi0G+yZbEOpu8fHaqQCYAJOPS/rdK5E48rcwsivvKWt\n" +
+            "FOxp38nJwJY2CAQTiDvzP/epwIR++9+PrOPLzR1639InUzvu21gms64aZcvcnTAN\n" +
+            "DRVdcS6Rzz7DwB5pgt8FO25T4wKBgQDAyXK7kkd+Rh30kloAGm5kdZ2iTyj2Qml0\n" +
+            "63TBEkHyE8dKQwHR0IsIxidtVhB8WH0OLFL9C1/rk/kNIq6lHJeHjWLsBN4IHKxN\n" +
+            "FCfBQQkTah65Rzf3QXNpFdWfCozE6IRIk6Xvc/tNbOBy+VUfvegxcHDj7Wph/8yf\n" +
+            "OMZqxvsCvwKBgQCyMT/u+kKghhzd01mCX4ZI1ItuU73IgjVYRg6r+w7CbxM+3dYM\n" +
+            "U7jK0ZCfPjfzj/w7qpC4iEB6ZZxfquCHhy0H0jPWVfcO1m1IfYKxjn1Q/+9f83Ol\n" +
+            "f4YaLTBRMVSdGgqdzA3Iw5xcQhvEkrDRpp/hAGEdP5X8/qBbIpcMnVTDyQKBgBBo\n" +
+            "lPVWC/O5cA9C7ZoYpdCzGgmYhzn+iQ9Egxlzvl0mRc4SSfNbtpm2k+CAdMLAnVQ5\n" +
+            "fY7ACxf37jip/QdcmaEV7Zd9CpDSL/AXiRKvwGAApkDKyP6oeXQ2QYpZ0YVo7Olo\n" +
+            "d7UbwAXlAG2IvzAGb97VXSZpLKbOqNHceTbZXL/tAoGATLFmujmOJnncyFVwA/lg\n" +
+            "3UvbydlNq+UjcNZ6HvVAquve6/x5Ld2H1DnwQyI7h4z5Vvp7LkXTuLVOBG/EkppX\n" +
+            "j5diaOagwWZno4oqpCA1U3hpm228P04draxHbbB9mkEEs+Y7kuucVcwFJ3Wzy9BA\n" +
+            "Y4z/gDiGJyNsSAbFSH4yrqo=\n" +
+            "-----END PRIVATE KEY-----\n";
+
+        let currentAccessToken = "";
+        let globalListings = [];
+        let globalOrders = [];
+        let globalUsers = [];
+        let activeOrderId = null;
+        let activeOrderKey = null;
+        let chatPoller = null;
+
+        window.addEventListener('DOMContentLoaded', () => {
+            const savedEmail = localStorage.getItem('efootball_admin_email');
+            if (savedEmail) {
+                document.getElementById('adminEmailInput').value = savedEmail;
+                verifyAdminEmail(true);
+            }
+        });
+
+        // OAUTH2 ACCESS TOKEN GENERATOR
+        async function verifyAdminEmail(isAuto = false) {
+            const emailInput = document.getElementById('adminEmailInput').value.trim().toLowerCase();
+            const errBox = document.getElementById('loginError');
+            const btn = document.getElementById('btnSubmitLogin');
+
+            if (!emailInput) {
+                errBox.innerText = "Please enter admin email!";
+                errBox.classList.remove('hidden');
+                return;
+            }
+
+            if (emailInput !== "buslovermamun@gmail.com") {
+                errBox.innerText = "Access Denied: Only registered Super Admin can enter!";
+                errBox.classList.remove('hidden');
+                return;
+            }
+
+            errBox.classList.add('hidden');
+            if (btn) btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> <span>Generating OAuth2 Master Token...</span>`;
+
+            try {
+                const header = JSON.stringify({ alg: "RS256", typ: "JWT" });
+                const now = Math.floor(Date.now() / 1000);
+                const payload = JSON.stringify({
+                    iss: CLIENT_EMAIL,
+                    scope: "https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/firebase.database https://www.googleapis.com/auth/firebase.messaging",
+                    aud: "https://oauth2.googleapis.com/token",
+                    exp: now + 3600,
+                    iat: now
+                });
+
+                const jwt = KJUR.jws.JWS.sign(null, header, payload, PRIVATE_KEY);
+
+                const response = await fetch("https://oauth2.googleapis.com/token", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+                    body: "grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer&assertion=" + jwt
+                });
+
+                const data = await response.json();
+
+                if (data.access_token) {
+                    currentAccessToken = data.access_token;
+                    localStorage.setItem('efootball_admin_email', emailInput);
+
+                    document.getElementById('loginSection').classList.add('hidden');
+                    document.getElementById('dashboardSection').classList.remove('hidden');
+                    document.getElementById('adminEmailDisplay').innerText = emailInput;
+
+                    if (!isAuto) {
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'Super Admin Unlocked! 🛡️',
+                            text: 'Connected directly via Google Cloud OAuth2.',
+                            timer: 1500,
+                            showConfirmButton: false
+                        });
+                    }
+
+                    fetchAllData();
+                    setInterval(fetchAllData, 6000);
+                } else {
+                    errBox.innerText = "OAuth2 Error: " + (data.error_description || "Token failed");
+                    errBox.classList.remove('hidden');
+                }
+            } catch (err) {
+                console.error("Token error:", err);
+                errBox.innerText = "Network / Crypt Error: " + err.message;
+                errBox.classList.remove('hidden');
+            } finally {
+                if (btn) btn.innerHTML = `<span>Unlock Admin Dashboard</span> <i class="fa-solid fa-lock-open"></i>`;
+            }
+        }
+
+        function logoutAdmin() {
+            localStorage.removeItem('efootball_admin_email');
+            currentAccessToken = "";
+            document.getElementById('dashboardSection').classList.add('hidden');
+            document.getElementById('loginSection').classList.remove('hidden');
+        }
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById(tabId).classList.remove('hidden');
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                if (btn.getAttribute('data-target') === tabId) {
+                    btn.classList.add('bg-blue-900', 'text-white', 'font-bold');
+                } else {
+                    btn.classList.remove('bg-blue-900', 'text-white', 'font-bold');
+                }
+            });
+        }
+
+        function openPendingListingsTab() {
+            switchTab('tabListings');
+            document.getElementById('listingStatusFilter').value = 'pending';
+            renderListingsTable();
+        }
+
+        // ⭐ ডুয়েল মোড টগল লজিক (GitHub .apk vs Google Drive)
+        function toggleUpdateModeUI() {
+            const mode = document.querySelector('input[name="updateMode"]:checked').value;
+            const boxGithub = document.getElementById('boxGithubLink');
+            const boxDrive = document.getElementById('boxDriveLink');
+
+            if (mode === 'github') {
+                boxGithub.classList.remove('hidden');
+                boxDrive.classList.add('hidden');
+            } else {
+                boxGithub.classList.add('hidden');
+                boxDrive.classList.remove('hidden');
+            }
+        }
+
+        // ================= DATABASE REST API HELPERS =================
+        async function apiGet(path) {
+            const res = await fetch(`${DB_BASE_URL}/${path}.json?access_token=${currentAccessToken}`);
+            return await res.json();
+        }
+
+        async function apiPatch(path, data) {
+            const res = await fetch(`${DB_BASE_URL}/${path}.json?access_token=${currentAccessToken}`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            return await res.json();
+        }
+
+        async function apiPost(path, data) {
+            const res = await fetch(`${DB_BASE_URL}/${path}.json?access_token=${currentAccessToken}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            return await res.json();
+        }
+
+        async function apiDelete(path) {
+            const res = await fetch(`${DB_BASE_URL}/${path}.json?access_token=${currentAccessToken}`, {
+                method: 'DELETE'
+            });
+            return await res.json();
+        }
+
+        // ================= FCM PUSH NOTIFICATION ENGINE =================
+        async function sendFCMNotification(targetTokenOrTopic, title, body, imageUrl = "", extraData = "") {
+            if (!currentAccessToken) return;
+
+            const isTopic = (targetTokenOrTopic === "in_app_notification");
+            const messagePayload = {
+                message: {
+                    data: {
+                        title: title,
+                        body: body,
+                        image: imageUrl || "",
+                        link_url: extraData || ""
+                    },
+                    android: {
+                        priority: "HIGH",
+                        direct_boot_ok: true
+                    }
+                }
+            };
+
+            if (isTopic) {
+                messagePayload.message.topic = "in_app_notification";
+            } else {
+                messagePayload.message.token = targetTokenOrTopic;
+            }
+
+            try {
+                const fcmUrl = `https://fcm.googleapis.com/v1/projects/${PROJECT_ID}/messages:send`;
+                await fetch(fcmUrl, {
+                    method: "POST",
+                    headers: {
+                        "Authorization": `Bearer ${currentAccessToken}`,
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify(messagePayload)
+                });
+            } catch(e) {
+                console.error("FCM dispatch error:", e);
+            }
+        }
+
+        async function sendGlobalBroadcastNotification() {
+            const title = document.getElementById('broadcastTitle').value.trim();
+            const message = document.getElementById('broadcastMessage').value.trim();
+            const image = document.getElementById('broadcastImage').value.trim();
+            const btn = document.getElementById('btnBroadcast');
+
+            if (!title || !message) {
+                Swal.fire("Required", "Please enter notification title and message!", "warning");
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Broadcasting to All Devices...`;
+
+            try {
+                await sendFCMNotification("in_app_notification", title, message, image, "");
+                
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Broadcast Sent Successfully! 🚀',
+                    text: 'Push notification delivered to all installed app users.',
+                    confirmButtonColor: '#001F54'
+                });
+
+                document.getElementById('broadcastTitle').value = "";
+                document.getElementById('broadcastMessage').value = "";
+                document.getElementById('broadcastImage').value = "";
+            } catch(err) {
+                Swal.fire("Error", "Failed to send broadcast: " + err.message, "error");
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<i class="fa-solid fa-paper-plane"></i> <span>Send Push Notification to All Users (সকলকে পাঠান)</span>`;
+            }
+        }
+
+        // ================= MASTER DATA FETCHER =================
+        async function fetchAllData() {
+            if (!currentAccessToken) return;
+
+            try {
+                // Users
+                const usersData = await apiGet('users');
+                globalUsers = [];
+                if (usersData) {
+                    Object.keys(usersData).forEach(uid => {
+                        const u = usersData[uid];
+                        u.uid = uid;
+                        globalUsers.push(u);
+                    });
+                }
+                document.getElementById('statTotalUsers').innerText = globalUsers.length;
+                renderUsersTable();
+
+                // Listings
+                const listingsData = await apiGet('listings');
+                globalListings = [];
+                let pendingCount = 0;
+                if (listingsData) {
+                    Object.keys(listingsData).forEach(id => {
+                        const item = listingsData[id];
+                        item.id = id;
+                        globalListings.push(item);
+                        if (item.status === "pending") pendingCount++;
+                    });
+                }
+                document.getElementById('statTotalListings').innerText = globalListings.length;
+                document.getElementById('statPendingIds').innerText = pendingCount;
+                document.getElementById('pendingListingsBadge').innerText = pendingCount;
+                renderListingsTable();
+
+                // Orders
+                const ordersData = await apiGet('orders');
+                globalOrders = [];
+                let activeCount = 0;
+                let totalVolume = 0;
+                if (ordersData) {
+                    Object.keys(ordersData).forEach(k => {
+                        const o = ordersData[k];
+                        o._key = k;
+                        globalOrders.push(o);
+                        if (o.status === "in_escrow") {
+                            activeCount++;
+                            totalVolume += parseInt(o.price || 0);
+                        }
+                    });
+                }
+                document.getElementById('statActiveDeals').innerText = activeCount;
+                document.getElementById('activeDealsBadge').innerText = activeCount;
+                document.getElementById('statDealVolume').innerText = "৳ " + totalVolume.toLocaleString();
+                renderDealsList();
+                renderOverviewRecentDeals();
+
+                // ⭐ App Update Config & Live Preview
+                const updateData = await apiGet('config/update');
+                if (updateData) {
+                    document.getElementById('cfgLatestVersion').value = updateData.latest_version || "";
+                    document.getElementById('cfgForceUpdate').value = updateData.is_force_update || "false";
+                    document.getElementById('cfgChangelog1').value = updateData.changelog_1 || "";
+                    document.getElementById('cfgChangelog2').value = updateData.changelog_2 || "";
+                    document.getElementById('cfgChangelog3').value = updateData.changelog_3 || "";
+
+                    const activeUrl = updateData.update_url || "";
+                    if (activeUrl.toLowerCase().includes(".apk")) {
+                        document.getElementById('cfgGithubUrl').value = activeUrl;
+                        document.querySelector('input[value="github"]').checked = true;
+                    } else {
+                        document.getElementById('cfgDriveUrl').value = activeUrl;
+                        document.querySelector('input[value="drive"]').checked = true;
+                    }
+                    toggleUpdateModeUI();
+
+                    // Live Card Values
+                    document.getElementById('liveVersionText').innerText = updateData.latest_version || "Not Set";
+                    document.getElementById('liveUrlText').innerText = activeUrl || "Not Set";
+                    const isForce = (updateData.is_force_update === "true" || updateData.is_force_update === true);
+                    document.getElementById('liveForceStatus').innerText = isForce ? "Force Update: ON 🔥" : "Force Update: OFF";
+                    document.getElementById('liveForceStatus').className = isForce ? "px-3 py-1 bg-rose-500/20 text-rose-300 border border-rose-500/30 rounded-full text-[10px] font-bold" : "px-3 py-1 bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 rounded-full text-[10px] font-bold";
+                }
+
+                // Banners
+                const bannersData = await apiGet('config/banners');
+                const container = document.getElementById('bannersListContainer');
+                container.innerHTML = "";
+                if (bannersData) {
+                    Object.keys(bannersData).forEach(key => {
+                        container.innerHTML += `
+                            <div class="relative group rounded-xl overflow-hidden border border-slate-200 bg-slate-100 h-28">
+                                <img src="${bannersData[key]}" class="w-full h-full object-cover">
+                                <button onclick="deleteBanner('${key}')" class="absolute top-2 right-2 bg-rose-600 text-white p-2 rounded-lg text-xs shadow hover:bg-rose-700">
+                                    <i class="fa-solid fa-trash"></i>
+                                </button>
+                            </div>
+                        `;
+                    });
+                }
+
+            } catch (err) {
+                console.error("Live fetch error:", err);
+            }
+        }
+
+        // ================= ⭐ 100% RELIABLE APP CONFIG SAVE =================
+        async function saveAppUpdateConfig() {
+            const btn = document.getElementById('btnSaveUpdateConfig');
+            const mode = document.querySelector('input[name="updateMode"]:checked').value;
+            const githubUrl = document.getElementById('cfgGithubUrl').value.trim();
+            const driveUrl = document.getElementById('cfgDriveUrl').value.trim();
+            const latestVer = document.getElementById('cfgLatestVersion').value.trim();
+
+            const finalDownloadUrl = (mode === 'github') ? githubUrl : driveUrl;
+
+            if (!finalDownloadUrl || !latestVer) {
+                Swal.fire("Required", "Please enter Version Name and selected Download URL!", "warning");
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Saving Settings...`;
+
+            try {
+                const payload = {
+                    latest_version: latestVer,
+                    update_url: finalDownloadUrl,
+                    is_force_update: document.getElementById('cfgForceUpdate').value,
+                    changelog_1: document.getElementById('cfgChangelog1').value.trim() || "Performance improvements",
+                    changelog_2: document.getElementById('cfgChangelog2').value.trim() || "3-Way Escrow Chat updates",
+                    changelog_3: document.getElementById('cfgChangelog3').value.trim() || "Bug fixes & stability"
+                };
+
+                await apiPatch('config/update', payload);
+
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Update Settings Saved! 🚀',
+                    text: 'Live version and download link published to Firebase successfully.',
+                    confirmButtonColor: '#001F54'
+                });
+
+                fetchAllData();
+            } catch(e) {
+                Swal.fire("Error", "Failed to save: " + e.message, "error");
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<span>Save Version Settings 🚀</span>`;
+            }
+        }
+
+        async function addNewBanner() {
+            const url = document.getElementById('newBannerUrlInput').value.trim();
+            if (!url) return;
+            await apiPost('config/banners', url);
+            document.getElementById('newBannerUrlInput').value = "";
+            Swal.fire("Added", "Banner added to home slider.", "success");
+            fetchAllData();
+        }
+
+        async function deleteBanner(key) {
+            await apiDelete(`config/banners/${key}`);
+            fetchAllData();
+        }
+
+        // ================= DEALS & CHAT LOGIC =================
+        function renderDealsList() {
+            const container = document.getElementById('dealsContainer');
+            container.innerHTML = "";
+            globalOrders.slice().reverse().forEach(o => {
+                const isEscrow = (o.status === "in_escrow");
+                container.innerHTML += `
+                    <div onclick="openDealChat('${o.order_id}', '${o.title}', '${o.price}', '${o._key}')" class="p-3.5 rounded-xl border border-slate-100 hover:border-blue-900 bg-white hover:bg-blue-50/50 cursor-pointer transition shadow-sm flex items-center justify-between gap-3">
+                        <div class="truncate flex-1">
+                            <div class="flex items-center gap-2">
+                                <span class="font-extrabold text-xs text-blue-900">#${o.order_id}</span>
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded-md ${isEscrow ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'}">${o.status}</span>
+                            </div>
+                            <p class="text-xs font-bold text-slate-800 truncate mt-1">${o.title || "eFootball ID"}</p>
+                            <p class="text-[11px] text-slate-400">Buyer: ${o.buyer_uid?.substring(0,6)}... | Seller: ${o.seller_uid?.substring(0,6)}...</p>
+                        </div>
+                        
+                        <div class="flex items-center gap-2 flex-shrink-0">
+                            <span class="font-extrabold text-sm text-emerald-600 whitespace-nowrap">৳ ${o.price}</span>
+                            <button onclick="event.stopPropagation(); deleteDirectDeal('${o.order_id}', '${o._key}')" class="p-2 rounded-lg bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white transition shadow-sm" title="Delete Deal & Chat">
+                                <i class="fa-solid fa-trash-can text-xs"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function deleteDirectDeal(orderId, orderKey) {
+            Swal.fire({
+                title: `Delete Deal #${orderId}?`,
+                text: "This will immediately remove the order and all its chat history from Firebase!",
+                icon: "warning",
+                showCancelButton: true,
+                confirmButtonColor: "#e11d48",
+                confirmButtonText: "Yes, Delete"
+            }).then(async (res) => {
+                if (res.isConfirmed) {
+                    await apiDelete(`orders/${orderKey}`);
+                    await apiDelete(`chats/${orderId}`);
+                    Swal.fire("Deleted!", `Deal #${orderId} removed.`, "success");
+                    
+                    if (activeOrderId === orderId) {
+                        activeOrderId = null;
+                        activeOrderKey = null;
+                        document.getElementById('chatOrderTitle').innerText = "Select an Order to Start Chat";
+                        document.getElementById('chatOrderSubtitle').innerText = "Order ID: None";
+                        document.getElementById('chatActions').classList.add('hidden');
+                        document.getElementById('chatMessagesBox').innerHTML = `<p class="text-center text-xs text-slate-400 py-8">Select any active deal from the left to view messages</p>`;
+                    }
+                    fetchAllData();
+                }
+            });
+        }
+
+        function openDealChat(orderId, title, price, orderKey) {
+            activeOrderId = orderId;
+            activeOrderKey = orderKey;
+            document.getElementById('chatOrderTitle').innerText = `${title} (৳ ${price})`;
+            document.getElementById('chatOrderSubtitle').innerText = `Order ID: #${orderId}`;
+            document.getElementById('chatActions').classList.remove('hidden');
+
+            loadChatMessages();
+            if (chatPoller) clearInterval(chatPoller);
+            chatPoller = setInterval(loadChatMessages, 2500);
+        }
+
+        async function loadChatMessages() {
+            if (!activeOrderId) return;
+            const messages = await apiGet(`chats/${activeOrderId}/messages`);
+            const box = document.getElementById('chatMessagesBox');
+            box.innerHTML = "";
+
+            if (!messages) {
+                box.innerHTML = `<p class="text-center text-xs text-slate-400 py-8">No messages in this deal yet.</p>`;
+                return;
+            }
+
+            Object.keys(messages).forEach(k => {
+                const m = messages[k];
+                const isAdmin = (m.sender_name?.includes("Admin") || m.sender_uid === "5dnLN6jbDchUX746Li41Egh6B8s2");
+                
+                const senderUser = globalUsers.find(u => u.uid === m.sender_uid);
+                const senderName = senderUser?.name || m.sender_name || (isAdmin ? "Admin 🛡" : "User");
+                const senderEmail = senderUser?.email || (isAdmin ? "buslovermamun@gmail.com" : "No Email");
+                const senderPic = senderUser?.profile_pic || m.sender_pic || (isAdmin ? "https://lh3.googleusercontent.com/a-/ALV-UjWo0NdQx06uAZEnBQXYyIs3iWQi9YJGPL5b3BAMGhe51vMCeg=s96-c" : "https://via.placeholder.com/40");
+
+                box.innerHTML += `
+                    <div class="flex items-start gap-2.5 ${isAdmin ? 'flex-row-reverse' : 'flex-row'}">
+                        <img src="${senderPic}" class="w-8 h-8 rounded-full object-cover border border-slate-200 shadow-sm flex-shrink-0 mt-1">
+
+                        <div class="flex flex-col ${isAdmin ? 'items-end' : 'items-start'} max-w-[78%]">
+                            <div class="flex items-center gap-1.5 mb-1 ${isAdmin ? 'flex-row-reverse' : 'flex-row'}">
+                                <span class="text-[11px] font-bold ${isAdmin ? 'text-blue-900' : 'text-slate-800'}">${senderName}</span>
+                                <span class="text-[9px] text-slate-400 bg-slate-100 px-1.5 py-0.5 rounded font-mono">(${senderEmail})</span>
+                            </div>
+
+                            <div class="p-3 rounded-2xl text-xs shadow-sm ${isAdmin ? 'bg-blue-900 text-white rounded-tr-none' : 'bg-white text-slate-800 border border-slate-100 rounded-tl-none'}">
+                                ${m.message ? `<p class="leading-relaxed">${m.message}</p>` : ''}
+                                ${m.image_url ? `<img src="${m.image_url}" class="mt-2 rounded-lg max-h-48 object-cover cursor-pointer hover:opacity-95 shadow border" onclick="window.open('${m.image_url}')">` : ''}
+                            </div>
+                            <span class="text-[9px] text-slate-400 mt-1">${m.time_str || ''}</span>
+                        </div>
+                    </div>
+                `;
+            });
+            box.scrollTop = box.scrollHeight;
+        }
+
+        async function sendAdminMessage(imageUrl = "") {
+            const input = document.getElementById('adminChatInput');
+            const msg = input.value.trim();
+            if (!msg && !imageUrl) return;
+            if (!activeOrderId) return;
+            input.value = "";
+
+            const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            
+            await apiPost(`chats/${activeOrderId}/messages`, {
+                sender_uid: "5dnLN6jbDchUX746Li41Egh6B8s2",
+                sender_name: "Admin 🛡",
+                sender_pic: "https://lh3.googleusercontent.com/a-/ALV-UjWo0NdQx06uAZEnBQXYyIs3iWQi9YJGPL5b3BAMGhe51vMCeg=s96-c",
+                message: msg || (imageUrl ? "📷 Photo Attachment" : ""),
+                image_url: imageUrl || "",
+                timestamp: Date.now().toString(),
+                time_str: timeStr
+            });
+
+            const targetOrder = globalOrders.find(x => x.order_id === activeOrderId);
+            if (targetOrder) {
+                const buyerUser = globalUsers.find(u => u.uid === targetOrder.buyer_uid);
+                const sellerUser = globalUsers.find(u => u.uid === targetOrder.seller_uid);
+                const notifTitle = `🛡️ Admin (Deal #${activeOrderId})`;
+                const notifBody = msg || "📷 Photo Attachment";
+
+                if (buyerUser && buyerUser.fcm_token) {
+                    sendFCMNotification(buyerUser.fcm_token, notifTitle, notifBody, imageUrl || targetOrder.cover_url, activeOrderId);
+                }
+                if (sellerUser && sellerUser.fcm_token) {
+                    sendFCMNotification(sellerUser.fcm_token, notifTitle, notifBody, imageUrl || targetOrder.cover_url, activeOrderId);
+                }
+            }
+
+            loadChatMessages();
+        }
+
+        function promptChatImageUrl() {
+            if (!activeOrderId) {
+                Swal.fire("Select Deal", "Please select an active deal from the left first!", "warning");
+                return;
+            }
+            Swal.fire({
+                title: "Send Image in Chat 📷",
+                input: "url",
+                inputPlaceholder: "Paste direct image URL (e.g. Cloudinary/Direct)...",
+                showCancelButton: true,
+                confirmButtonColor: "#001F54",
+                confirmButtonText: "Send Image"
+            }).then(res => {
+                if (res.isConfirmed && res.value) {
+                    sendAdminMessage(res.value.trim());
+                }
+            });
+        }
+
+        async function markDealStatus(newStatus) {
+            if (!activeOrderId) return;
+            Swal.fire({
+                title: `Mark deal as ${newStatus.toUpperCase()}?`,
+                text: "This will update the escrow status across all devices.",
+                icon: "question",
+                showCancelButton: true,
+                confirmButtonColor: newStatus === 'completed' ? '#16a34a' : '#e11d48',
+                confirmButtonText: "Yes, Update"
+            }).then(async (res) => {
+                if (res.isConfirmed) {
+                    const targetOrder = globalOrders.find(x => x.order_id === activeOrderId);
+                    if (targetOrder) {
+                        await apiPatch(`orders/${targetOrder._key}`, { status: newStatus });
+                        Swal.fire("Updated!", `Deal marked as ${newStatus}.`, "success");
+                        fetchAllData();
+                    }
+                }
+            });
+        }
+
+        async function deleteActiveDeal() {
+            if (!activeOrderId || !activeOrderKey) return;
+            deleteDirectDeal(activeOrderId, activeOrderKey);
+        }
+
+        // ================= LISTINGS CONTROLLER =================
+        function renderListingsTable() {
+            const filter = document.getElementById('listingStatusFilter').value;
+            const tbody = document.getElementById('listingsTableBody');
+            tbody.innerHTML = "";
+
+            const list = globalListings.filter(item => filter === "all" || item.status === filter);
+
+            if (list.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="p-4 text-center text-slate-400">No listings found.</td></tr>`;
+                return;
+            }
+
+            list.forEach(item => {
+                tbody.innerHTML += `
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="p-3">
+                            <img src="${item.cover_url || 'https://via.placeholder.com/60'}" class="w-12 h-12 rounded-lg object-cover border">
+                        </td>
+                        <td class="p-3">
+                            <p class="font-bold text-slate-900">${item.title || 'Untitled'}</p>
+                            <span class="text-[10px] text-slate-400">ID: ${item.id}</span>
+                        </td>
+                        <td class="p-3 font-extrabold text-emerald-600">৳ ${item.price}</td>
+                        <td class="p-3 text-[11px] text-slate-600">CS: <b>${item.cs || 'N/A'}</b> | Epics: <b>${item.epic_count || '0'}</b></td>
+                        <td class="p-3 text-slate-600">${item.whatsapp || 'N/A'}</td>
+                        <td class="p-3">
+                            <span class="px-2 py-0.5 rounded-full font-bold text-[10px] ${item.status === 'approved' ? 'bg-emerald-100 text-emerald-700' : item.status === 'pending' ? 'bg-amber-100 text-amber-700' : 'bg-rose-100 text-rose-700'}">${item.status}</span>
+                        </td>
+                        <td class="p-3 text-right space-x-1 whitespace-nowrap">
+                            ${item.status === 'pending' ? `<button onclick="updateListingStatus('${item.id}', 'approved')" class="p-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700" title="Approve"><i class="fa-solid fa-check"></i></button>` : ''}
+                            <button onclick="openEditListingModal('${item.id}')" class="p-2 bg-blue-900 text-white rounded-lg hover:bg-blue-800" title="Edit"><i class="fa-solid fa-pen"></i></button>
+                            <button onclick="deleteListing('${item.id}')" class="p-2 bg-rose-600 text-white rounded-lg hover:bg-rose-700" title="Delete"><i class="fa-solid fa-trash"></i></button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        async function updateListingStatus(id, st) {
+            await apiPatch(`listings/${id}`, { status: st });
+            Swal.fire("Success", `Status changed to ${st}`, "success");
+            fetchAllData();
+        }
+
+        async function deleteListing(id) {
+            Swal.fire({
+                title: "Delete this ID listing?",
+                text: "This action cannot be undone!",
+                icon: "warning",
+                showCancelButton: true,
+                confirmButtonColor: "#e11d48",
+                confirmButtonText: "Yes, Delete"
+            }).then(async res => {
+                if (res.isConfirmed) {
+                    await apiDelete(`listings/${id}`);
+                    Swal.fire("Deleted!", "Listing removed.", "success");
+                    fetchAllData();
+                }
+            });
+        }
+
+        function openEditListingModal(id) {
+            const item = globalListings.find(x => x.id === id);
+            if (!item) return;
+            document.getElementById('editListingId').value = id;
+            document.getElementById('editTitle').value = item.title || "";
+            document.getElementById('editPrice').value = item.price || 0;
+            document.getElementById('editCs').value = item.cs || "";
+            document.getElementById('editCoins').value = item.coins || "";
+            document.getElementById('editGp').value = item.gp || "";
+            document.getElementById('editEpics').value = item.epic_count || "";
+            document.getElementById('editWhatsapp').value = item.whatsapp || "";
+            document.getElementById('editListingModal').classList.remove('hidden');
+        }
+
+        function closeEditModal() {
+            document.getElementById('editListingModal').classList.add('hidden');
+        }
+
+        async function saveListingChanges() {
+            const id = document.getElementById('editListingId').value;
+            await apiPatch(`listings/${id}`, {
+                title: document.getElementById('editTitle').value,
+                price: document.getElementById('editPrice').value,
+                cs: document.getElementById('editCs').value,
+                coins: document.getElementById('editCoins').value,
+                gp: document.getElementById('editGp').value,
+                epic_count: document.getElementById('editEpics').value,
+                whatsapp: document.getElementById('editWhatsapp').value
+            });
+            closeEditModal();
+            Swal.fire("Saved!", "Listing updated successfully.", "success");
+            fetchAllData();
+        }
+
+        // ================= USERS & BAN HAMMER =================
+        function renderUsersTable() {
+            const tbody = document.getElementById('usersTableBody');
+            tbody.innerHTML = "";
+            globalUsers.forEach(u => {
+                const isBanned = (u.is_banned === "true" || u.is_banned === true);
+                tbody.innerHTML += `
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="p-3">
+                            <img src="${u.profile_pic || 'https://via.placeholder.com/40'}" class="w-8 h-8 rounded-full object-cover">
+                        </td>
+                        <td class="p-3 font-bold text-slate-800">${u.name || 'User'}<br><span class="text-[10px] font-normal text-slate-400">${u.email || 'No email'}</span></td>
+                        <td class="p-3 font-mono text-[10px] text-slate-500">${u.uid}</td>
+                        <td class="p-3 text-[10px] text-slate-400 truncate max-w-xs">${u.fcm_token ? u.fcm_token.substring(0,25) + '...' : 'No Token'}</td>
+                        <td class="p-3">
+                            <span class="px-2 py-0.5 rounded-full font-bold text-[10px] ${isBanned ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">${isBanned ? 'BANNED' : 'Active'}</span>
+                        </td>
+                        <td class="p-3 text-right">
+                            <button onclick="toggleUserBan('${u.uid}', ${isBanned})" class="px-3 py-1.5 rounded-lg text-xs font-bold ${isBanned ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white'}">
+                                ${isBanned ? 'Unban User' : 'Ban User'}
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        async function toggleUserBan(uid, currentStatus) {
+            if (!currentStatus) {
+                Swal.fire({
+                    title: "Ban this user?",
+                    input: "text",
+                    inputPlaceholder: "Enter ban reason...",
+                    showCancelButton: true,
+                    confirmButtonColor: "#e11d48",
+                    confirmButtonText: "Confirm Ban"
+                }).then(async res => {
+                    if (res.isConfirmed) {
+                        await apiPatch(`users/${uid}`, {
+                            is_banned: "true",
+                            ban_reason: res.value || "Violation of rules"
+                        });
+                        Swal.fire("Banned!", "User has been banned.", "success");
+                        fetchAllData();
+                    }
+                });
+            } else {
+                await apiPatch(`users/${uid}`, {
+                    is_banned: "false",
+                    ban_reason: ""
+                });
+                Swal.fire("Unbanned!", "User access restored.", "success");
+                fetchAllData();
+            }
+        }
+
+        function renderOverviewRecentDeals() {
+            const tbody = document.getElementById('overviewRecentDealsTable');
+            tbody.innerHTML = "";
+            globalOrders.slice(-5).reverse().forEach(o => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td class="p-3 font-mono font-bold text-blue-900">#${o.order_id}</td>
+                        <td class="p-3 font-semibold text-slate-800">${o.title || "eFootball ID"}</td>
+                        <td class="p-3 font-bold text-emerald-600">৳ ${o.price}</td>
+                        <td class="p-3 text-[11px] text-slate-500">${o.buyer_uid?.substring(0,6)}... ➔ ${o.seller_uid?.substring(0,6)}...</td>
+                        <td class="p-3"><span class="px-2 py-0.5 bg-slate-100 rounded text-[10px] font-bold">${o.status}</span></td>
+                        <td class="p-3 text-right">
+                            <button onclick="switchTab('tabDeals'); openDealChat('${o.order_id}', '${o.title}', '${o.price}', '${o._key}')" class="text-blue-900 font-bold hover:underline">Open Deal</button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+    </script>
+</body>
+</html>
